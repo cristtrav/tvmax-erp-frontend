@@ -239,7 +239,11 @@ export class AppSettings {
           name: 'Generar DTE en Lotes',
           routerLink: '/app/generar-dte-lotes'
         },
-        
+        {
+          id: 1500,
+          name: 'Logs de seguridad',
+          routerLink: '/app/logs-seguridad'
+        }
       ]
     }
   ]

@@ -1,0 +1,52 @@
+.titulo-resumen {
+    margin: 0;
+}
+
+.card-resumen {
+    height: 100%;
+}
+
+.fila-resumen {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px;
+    border-radius: 4px;
+    cursor: pointer;
+
+    &:hover {
+        background: rgba(0, 0, 0, 0.04);
+    }
+}
+
+.texto-secundario {
+    color: rgba(0, 0, 0, 0.45);
+}
+
+.categoria {
+    font-size: 12px;
+}
+
+.categoria-AUTENTICACION {
+    color: #1677ff;
+}
+
+.categoria-AUTORIZACION {
+    color: #722ed1;
+}
+
+.icono-no-verificado {
+    margin-left: 4px;
+}
+
+.tag-filtro-rapido {
+    margin-left: 8px;
+}
+
+.detalle-json {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 12px;
+}

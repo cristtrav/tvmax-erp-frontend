@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { Funcionalidad } from '@dto/funcionalidad-dto';
@@ -48,13 +48,21 @@ export class SesionService {
     return this.nombreBehavior.value;
   }
 
-  private getPermisosUsuario(idusuario: number): Observable<Funcionalidad[]>{
+  // El token se pasa explícitamente: al momento de la llamada todavía no está en localStorage.
+  // El backend solo devuelve permisos/roles del usuario dueño del token.
+  private getPermisosUsuario(accessToken: string): Observable<Funcionalidad[]>{
     const params = new HttpParams().append('eliminado', 'false');
-    return this.http.get<Funcionalidad[]>(`${this.url}/permisos/${idusuario}`, { params });
+    const headers = this.getAuthHeaders(accessToken);
+    return this.http.get<Funcionalidad[]>(`${this.url}/permisos/${this.getIdUsuario(accessToken)}`, { params, headers });
   }
 
-  private getRolesUsuario(idusuario: number): Observable<RolDTO[]>{
-    return this.http.get<RolDTO[]>(`${this.url}/roles/${idusuario}`);
+  private getRolesUsuario(accessToken: string): Observable<RolDTO[]>{
+    const headers = this.getAuthHeaders(accessToken);
+    return this.http.get<RolDTO[]>(`${this.url}/roles/${this.getIdUsuario(accessToken)}`, { headers });
+  }
+
+  private getAuthHeaders(accessToken: string): HttpHeaders {
+    return new HttpHeaders({ 'Authorization': `Bearer ${accessToken}` });
   }
 
   private loadMenuFavs(idusuario: number){
@@ -81,8 +89,8 @@ export class SesionService {
     return this.http.post<ISession>(`${this.url}/login`, { ci: ci, password: pwd }, AppSettings.httpOptionsPostJson)
       .pipe(
         mergeMap(ses => forkJoin({
-          permisos: this.getPermisosUsuario(this.getIdUsuario(ses.accessToken)),
-          roles: this.getRolesUsuario(this.getIdUsuario(ses.accessToken)),
+          permisos: this.getPermisosUsuario(ses.accessToken),
+          roles: this.getRolesUsuario(ses.accessToken),
           session: of(ses)
         })),
         map(resp => {
@@ -107,8 +115,8 @@ export class SesionService {
     return this.http.post<IRefreshSession>(`${this.url}/refresh`, { refreshToken: token }, AppSettings.httpOptionsPostJson)
       .pipe(
         mergeMap(ses => forkJoin({
-          permisos: this.getPermisosUsuario(this.getIdUsuario(ses.accessToken)),
-          roles: this.getRolesUsuario(this.getIdUsuario(ses.accessToken)),
+          permisos: this.getPermisosUsuario(ses.accessToken),
+          roles: this.getRolesUsuario(ses.accessToken),
           session: of(ses)
         })),
         map((resp) => {

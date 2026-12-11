@@ -214,6 +214,12 @@ const routes: Routes = [
         data: { idfuncionalidad: 1460, name: 'Generar DTE en Lotes' },
         canActivate: [canAccessFn],
         loadChildren: () => import('./modules/generar-dte-lotes/generar-dte-lotes.module').then(m => m.GenerarDteLotesModule)
+      },
+      {
+        path: 'logs-seguridad',
+        data: { idfuncionalidad: 1500, name: 'Logs de seguridad' },
+        canActivate: [canAccessFn],
+        loadChildren: () => import('./modules/logs-seguridad/logs-seguridad.module').then(m => m.LogsSeguridadModule)
       }
     ]
   },

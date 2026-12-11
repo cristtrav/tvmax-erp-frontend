@@ -1,0 +1,97 @@
+<div nz-row [nzGutter]="[0, 12]">
+    <div nz-col nzSpan="24">
+        <nz-badge [nzShowDot]="fechaHoraDesde !== null || fechaHoraHasta !== null" nzDot>
+            <h3>
+                <a nz-tooltip nzTooltipTitle="Limpiar filtros de fecha/hora" (click)="limpiarFiltrosFechaHora()">
+                    <i nz-icon nzType="clear" nzTheme="outline"></i>
+                </a>
+                Fecha/Hora
+            </h3>
+        </nz-badge>
+        <nz-date-picker nzPlaceHolder="Desde..." [(ngModel)]="fechaHoraDesde" (ngModelChange)="onParamsFiltroChange()"
+            style="width: 100%;" [nzDisabledDate]="disabledStartDate" nzShowTime>
+        </nz-date-picker>
+        <nz-date-picker nzPlaceHolder="Hasta..." [(ngModel)]="fechaHoraHasta" (ngModelChange)="onParamsFiltroChange()"
+            style="width: 100%; margin-top: 5px;" [nzDisabledDate]="disabledEndDate" nzShowTime>
+        </nz-date-picker>
+    </div>
+
+    <div nz-col nzSpan="24">
+        <nz-badge [nzShowDot]="categoriasSelec.length > 0" nzDot>
+            <h3>
+                <a nz-tooltip nzTooltipTitle="Limpiar filtro de categoría" (click)="limpiarFiltroCategoria()">
+                    <i nz-icon nzType="clear" nzTheme="outline"></i>
+                </a>
+                Categoría
+            </h3>
+        </nz-badge>
+        <nz-select nzMode="multiple" nzPlaceHolder="Todas" [(ngModel)]="categoriasSelec"
+            (ngModelChange)="onParamsFiltroChange()" style="width: 100%;">
+            <nz-option *ngFor="let c of lstCategorias" [nzValue]="c.valor" [nzLabel]="c.etiqueta"></nz-option>
+        </nz-select>
+    </div>
+
+    <div nz-col nzSpan="24">
+        <nz-badge [nzShowDot]="tiposSelec.length > 0" nzDot>
+            <h3>
+                <a nz-tooltip nzTooltipTitle="Limpiar filtro de tipo" (click)="limpiarFiltroTipo()">
+                    <i nz-icon nzType="clear" nzTheme="outline"></i>
+                </a>
+                Tipo de evento
+            </h3>
+        </nz-badge>
+        <nz-select nzMode="multiple" nzPlaceHolder="Todos" [(ngModel)]="tiposSelec"
+            (ngModelChange)="onParamsFiltroChange()" style="width: 100%;">
+            <nz-option *ngFor="let t of lstTipos" [nzValue]="t.valor" [nzLabel]="t.etiqueta"></nz-option>
+        </nz-select>
+    </div>
+
+    <div nz-col nzSpan="24">
+        <nz-badge [nzShowDot]="severidadesSelec.length > 0" nzDot>
+            <h3>
+                <a nz-tooltip nzTooltipTitle="Limpiar filtro de severidad" (click)="limpiarFiltroSeveridad()">
+                    <i nz-icon nzType="clear" nzTheme="outline"></i>
+                </a>
+                Severidad
+            </h3>
+        </nz-badge>
+        <nz-select nzMode="multiple" nzPlaceHolder="Todas" [(ngModel)]="severidadesSelec"
+            (ngModelChange)="onParamsFiltroChange()" style="width: 100%;">
+            <nz-option *ngFor="let s of lstSeveridades" [nzValue]="s.valor" [nzLabel]="s.etiqueta"></nz-option>
+        </nz-select>
+    </div>
+
+    <div nz-col nzSpan="24" *ngIf="puedeConsultarUsuarios">
+        <nz-badge [nzShowDot]="idUsuarioSelec !== null" nzDot>
+            <h3>
+                <a nz-tooltip nzTooltipTitle="Limpiar filtro de usuario" (click)="limpiarFiltroUsuario()">
+                    <i nz-icon nzType="clear" nzTheme="outline"></i>
+                </a>
+                Usuario
+            </h3>
+        </nz-badge>
+        <nz-select nzShowSearch nzAllowClear nzPlaceHolder="Seleccionar..." [(ngModel)]="idUsuarioSelec"
+            (ngModelChange)="onParamsFiltroChange()" style="width: 100%;">
+            <nz-option *ngFor="let u of lstUsuarios" [nzValue]="u.id" [nzLabel]="u.razonsocial ?? ''"></nz-option>
+        </nz-select>
+    </div>
+
+    <div nz-col nzSpan="24">
+        <nz-badge [nzShowDot]="ip.trim().length > 0" nzDot>
+            <h3>
+                <a nz-tooltip nzTooltipTitle="Limpiar filtro de IP" (click)="limpiarFiltroIp()">
+                    <i nz-icon nzType="clear" nzTheme="outline"></i>
+                </a>
+                Dirección IP
+            </h3>
+        </nz-badge>
+        <input nz-input placeholder="Ej.: 192.168.0.10" [(ngModel)]="ip" (ngModelChange)="onIpChange()">
+    </div>
+
+    <div nz-col nzSpan="24">
+        <button nz-button nzBlock (click)="limpiarTodo()">
+            <i nz-icon nzType="clear" nzTheme="outline"></i>
+            Limpiar todos los filtros
+        </button>
+    </div>
+</div>
