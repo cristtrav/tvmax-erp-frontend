@@ -15,9 +15,12 @@ jobs:
       key: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
       port: 22
       script: |
+       set -e
+       export NVM_DIR="$HOME/.nvm"
+       . "$NVM_DIR/nvm.sh"
+       nvm use default
        cd ${{ secrets.PROD_DIRECTORY }}
+       git checkout -- package-lock.json
        git pull origin master
-       git status
-       npm install
-       npm prune
-       ng build --configuration=production
+       npm ci
+       npx ng build --configuration=production
