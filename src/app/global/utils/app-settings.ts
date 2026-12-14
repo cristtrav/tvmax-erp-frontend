@@ -61,6 +61,11 @@ export class AppSettings {
           id: 1220,
           name: 'Lotes SIFEN',
           routerLink: '/app/lotesfacturas'
+        },
+        {
+          id: 1510,
+          name: 'Inutilización de numeración',
+          routerLink: '/app/inutilizaciones'
         }
       ]
     },

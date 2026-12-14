@@ -210,6 +210,12 @@ const routes: Routes = [
         loadChildren: () => import('./modules/facturacion/timbrados/timbrados.module').then(m => m.TimbradosModule)
       },
       {
+        path: 'inutilizaciones',
+        data: { idfuncionalidad: 1510, name: 'Inutilización de numeración' },
+        canActivate: [canAccessFn],
+        loadChildren: () => import('./modules/facturacion/inutilizaciones/inutilizaciones.module').then(m => m.InutilizacionesModule)
+      },
+      {
         path: 'generar-dte-lotes',
         data: { idfuncionalidad: 1460, name: 'Generar DTE en Lotes' },
         canActivate: [canAccessFn],

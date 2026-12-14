@@ -1,0 +1,199 @@
+<app-workspace-layout>
+
+    <nz-breadcrumb breadcrumb>
+        <nz-breadcrumb-item>
+            <a routerLink="/app/dashboard"><i nz-icon nzType="home"></i></a>
+        </nz-breadcrumb-item>
+        <nz-breadcrumb-item>
+            Facturación
+        </nz-breadcrumb-item>
+        <nz-breadcrumb-item>
+            Inutilización de numeración
+        </nz-breadcrumb-item>
+    </nz-breadcrumb>
+
+    <div nz-row [nzGutter]="[8,8]">
+
+        <!-- Resumen de pendientes -->
+        <div nz-col nzSpan="24" *ngIf="totalRangosPendientes > 0">
+            <nz-alert nzType="warning" nzShowIcon [nzMessage]="mensajePendientes" [nzDescription]="detallePendientes"></nz-alert>
+            <ng-template #mensajePendientes>
+                Hay {{ totalRangosPendientes | number }} rango(s) pendiente(s) de comunicar a SIFEN
+                ({{ totalNumerosPendientes | number }} números)
+            </ng-template>
+            <ng-template #detallePendientes>
+                <ng-container *ngFor="let t of lstTalonarios">
+                    <nz-tag *ngIf="t.rangosPendientes > 0" class="tag-talonario" nz-tooltip
+                        nzTooltipTitle="Filtrar por este talonario" (click)="filtrarPorTalonario(t.idtalonario)">
+                        {{ getEtiquetaTalonario(t) }}: {{ t.rangosPendientes }} rango(s), {{ t.numerosPendientes | number }} nro(s).
+                    </nz-tag>
+                </ng-container>
+            </ng-template>
+        </div>
+
+        <!-- Barra de herramientas -->
+        <div nz-col nzSpan="24">
+            <div nz-row [nzGutter]="[8,8]" nzAlign="middle">
+                <div nz-col nzFlex="auto">
+                    <button nz-button nzType="default" (click)="recargar()">
+                        <i nz-icon nzType="reload"></i>
+                        Recargar
+                    </button>
+                    <button nz-button nzType="primary" class="boton-escanear" *ngIf="puedeEscanear"
+                        [nzLoading]="escaneando" (click)="escanear()" nz-tooltip
+                        nzTooltipTitle="Busca números sin utilizar en los talonarios electrónicos y los registra para su revisión">
+                        <i nz-icon nzType="file-search"></i>
+                        {{ talonarioFiltrado ? 'Escanear talonario ' + getSerie(talonarioFiltrado) : 'Escanear saltos' }}
+                    </button>
+                </div>
+                <div nz-col>
+                    <div nz-row [nzGutter]="[8,8]">
+                        <div nz-col>
+                            <nz-select class="select-estados" nzMode="multiple" nzPlaceHolder="Todos los estados"
+                                [(ngModel)]="filtroEstados" (ngModelChange)="onFiltrosChange()" nzAllowClear>
+                                <nz-option *ngFor="let e of lstEstados" [nzValue]="e" [nzLabel]="estados[e].etiqueta"></nz-option>
+                            </nz-select>
+                        </div>
+                        <div nz-col>
+                            <nz-select class="select-talonario" nzPlaceHolder="Todos los talonarios" nzShowSearch nzAllowClear
+                                [(ngModel)]="filtroIdtalonario" (ngModelChange)="onFiltrosChange()">
+                                <nz-option *ngFor="let t of lstTalonarios" [nzValue]="t.idtalonario" [nzLabel]="getEtiquetaTalonario(t)"></nz-option>
+                            </nz-select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla -->
+        <div nz-col nzSpan="24">
+            <nz-table
+                #tabla
+                [nzData]="lstInutilizaciones"
+                [nzShowPagination]="true"
+                [nzShowSizeChanger]="true"
+                [nzTotal]="totalRegistros"
+                [nzFrontPagination]="false"
+                [nzPageIndex]="pageIndex"
+                [nzPageSize]="pageSize"
+                [nzLoading]="tableLoading"
+                [nzFooter]="footer"
+                [nzScroll]="{ x: '1100px' }"
+                (nzQueryParams)="onTableQueryParamsChange($event)"
+                nzSize="small">
+                <thead>
+                    <tr>
+                        <th [nzColumnKey]="'idtalonario'" [nzSortFn]="true">Talonario</th>
+                        <th [nzColumnKey]="'nrodesde'" [nzSortFn]="true" nzWidth="170px">Números</th>
+                        <th nzWidth="80px" nzAlign="right">Cant.</th>
+                        <th [nzColumnKey]="'estado'" [nzSortFn]="true" nzWidth="110px">Estado</th>
+                        <th>Motivo</th>
+                        <th>Respuesta / Observación</th>
+                        <th [nzColumnKey]="'fechahoradeteccion'" [nzSortFn]="true" nzWidth="130px">Detectado</th>
+                        <th [nzColumnKey]="'fechahoraenvio'" [nzSortFn]="true" nzWidth="130px">Enviado</th>
+                        <th nzWidth="140px" nzRight></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let inu of tabla.data">
+                        <td>
+                            <strong>{{ getSerie(inu) }}</strong> · {{ tiposDocumento[inu.tipoDocumento] ?? inu.tipoDocumento }}<br>
+                            <small class="texto-secundario">Timbrado {{ inu.nroTimbrado }}</small>
+                        </td>
+                        <td>
+                            <ng-container *ngIf="inu.nroDesde === inu.nroHasta; else rango">{{ formatNro(inu.nroDesde) }}</ng-container>
+                            <ng-template #rango>{{ formatNro(inu.nroDesde) }} – {{ formatNro(inu.nroHasta) }}</ng-template>
+                        </td>
+                        <td nzAlign="right">
+                            <span [class.rango-grande]="esPendiente(inu) && getCantidad(inu) >= umbralRangoGrande" nz-tooltip
+                                [nzTooltipTitle]="esPendiente(inu) && getCantidad(inu) >= umbralRangoGrande ? 'Rango grande: verifique antes de comunicar' : ''">
+                                {{ getCantidad(inu) | number }}
+                            </span>
+                        </td>
+                        <td>
+                            <nz-tag [nzColor]="estados[inu.estado].color">{{ estados[inu.estado].etiqueta }}</nz-tag>
+                        </td>
+                        <td>
+                            <span nz-typography nzEllipsis [nzEllipsisRows]="2" nz-tooltip [nzTooltipTitle]="inu.motivo">{{ inu.motivo }}</span>
+                        </td>
+                        <td>
+                            <span *ngIf="inu.observacion" nz-typography nzEllipsis [nzEllipsisRows]="2" nz-tooltip
+                                [nzTooltipTitle]="inu.observacion">{{ inu.observacion }}</span>
+                        </td>
+                        <td>{{ inu.fechaHoraDeteccion | date: 'dd/MMM/yy HH:mm' }}</td>
+                        <td>{{ inu.fechaHoraEnvio | date: 'dd/MMM/yy HH:mm' }}</td>
+                        <td nzRight>
+                            <button nz-button nzType="primary" nzSize="small" nzDanger *ngIf="puedeComunicar && esPendiente(inu)"
+                                nz-tooltip nzTooltipTitle="Comunicar a SIFEN" [nzLoading]="mapComunicando.get(inu.id)"
+                                (click)="confirmarComunicacion(inu)">
+                                <i nz-icon nzType="send"></i>
+                            </button>
+                            <button nz-button nzType="text" nzSize="small" nz-dropdown [nzDropdownMenu]="menuAcciones"
+                                nzTrigger="click" nzPlacement="bottomRight"
+                                [disabled]="mapComunicando.get(inu.id)">
+                                <i nz-icon nzType="more"></i>
+                            </button>
+                            <nz-dropdown-menu #menuAcciones="nzDropdownMenu">
+                                <ul nz-menu>
+                                    <li nz-menu-item [nzDisabled]="!puedeComunicar || !esPendiente(inu)" (click)="abrirModalMotivo(inu)">
+                                        <i nz-icon nzType="edit"></i>&nbsp;Editar motivo
+                                    </li>
+                                    <li nz-menu-item [nzDisabled]="!puedeDescartar || !esPendiente(inu)" (click)="abrirModalDescartar(inu)">
+                                        <i nz-icon nzType="stop"></i>&nbsp;Descartar
+                                    </li>
+                                    <li nz-menu-item [nzDisabled]="!inu.ideventoSifen || mapDescargandoXml.get(inu.id)" (click)="descargarXml(inu)">
+                                        <i nz-icon nzType="download"></i>&nbsp;Descargar XML del evento
+                                    </li>
+                                </ul>
+                            </nz-dropdown-menu>
+                        </td>
+                    </tr>
+                </tbody>
+            </nz-table>
+            <ng-template #footer>
+                <span>Total: {{ totalRegistros | number }}</span>
+            </ng-template>
+        </div>
+    </div>
+
+    <!-- Modal editar motivo -->
+    <nz-modal [(nzVisible)]="modalMotivoVisible" nzTitle="Editar motivo de inutilización" (nzOnCancel)="cerrarModalMotivo()">
+        <ng-container *nzModalContent>
+            <p *ngIf="inutilizacionMotivo">
+                <strong>{{ getSerie(inutilizacionMotivo) }}</strong>
+                · {{ formatNro(inutilizacionMotivo.nroDesde) }} – {{ formatNro(inutilizacionMotivo.nroHasta) }}
+            </p>
+            <nz-textarea-count [nzMaxCharacterCount]="maxLongitudMotivo">
+                <textarea nz-input rows="3" [(ngModel)]="motivoEditado" [maxlength]="maxLongitudMotivo"
+                    placeholder="Motivo que se informará a SIFEN"></textarea>
+            </nz-textarea-count>
+            <small class="texto-secundario">Entre 5 y {{ maxLongitudMotivo }} caracteres.</small>
+        </ng-container>
+        <ng-container *nzModalFooter>
+            <button nz-button (click)="cerrarModalMotivo()">Cancelar</button>
+            <button nz-button nzType="primary" [disabled]="!motivoValido" [nzLoading]="guardandoMotivo" (click)="guardarMotivo()">Guardar</button>
+        </ng-container>
+    </nz-modal>
+
+    <!-- Modal descartar -->
+    <nz-modal [(nzVisible)]="modalDescartarVisible" nzTitle="Descartar rango" (nzOnCancel)="cerrarModalDescartar()">
+        <ng-container *nzModalContent>
+            <p *ngIf="inutilizacionDescartar">
+                <strong>{{ getSerie(inutilizacionDescartar) }}</strong>
+                · {{ formatNro(inutilizacionDescartar.nroDesde) }} – {{ formatNro(inutilizacionDescartar.nroHasta) }}
+                ({{ getCantidad(inutilizacionDescartar) | number }} números)
+            </p>
+            <p class="texto-secundario">
+                El rango no se comunicará a SIFEN y no volverá a detectarse en los próximos escaneos.
+            </p>
+            <textarea nz-input rows="3" [(ngModel)]="observacionDescarte"
+                placeholder="Motivo del descarte (ej.: números de otro sistema de facturación)"></textarea>
+        </ng-container>
+        <ng-container *nzModalFooter>
+            <button nz-button (click)="cerrarModalDescartar()">Cancelar</button>
+            <button nz-button nzType="primary" nzDanger [disabled]="!observacionDescarteValida" [nzLoading]="descartando"
+                (click)="descartar()">Descartar</button>
+        </ng-container>
+    </nz-modal>
+
+</app-workspace-layout>
