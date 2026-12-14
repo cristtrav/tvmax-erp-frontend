@@ -64,6 +64,10 @@ export class SorteosService {
     return this.http.get<number>(`${this.url}/${idsorteo}/participantes/total`, AppSettings.getHttpOptionsAuthWithParams(params));
   }
 
+  getParticipantesXls(idsorteo: number, params: HttpParams): Observable<any>{
+    return this.http.get(`${this.url}/${idsorteo}/participantes/exportar/xls`, AppSettings.getHttpOptionsBlobAuthWithParams(params));
+  }
+
   deleteParticipante(idsorteo: number, idcliente: number): Observable<any>{
     return this.http.delete(`${this.url}/${idsorteo}/participantes/${idcliente}`, AppSettings.getHttpOptionsAuth());
   }

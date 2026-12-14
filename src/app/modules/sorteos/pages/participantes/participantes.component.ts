@@ -6,6 +6,7 @@ import { ParticipanteSorteoDTO } from '@dto/participante-sorteo.dto';
 import { SorteosService } from '@services/sorteos.service';
 import { Extra } from '@global-utils/extra';
 import { HttpErrorResponseHandlerService } from '@services/http-utils/http-error-response-handler.service';
+import { XLSXFileUtilsService } from '@services/file-utils/xlsx-file-utils.service';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { NzNotificationService } from 'ng-zorro-antd/notification';
 import { NzTableQueryParams } from 'ng-zorro-antd/table';
@@ -23,6 +24,7 @@ export class ParticipantesComponent implements OnInit {
   isModalAgregarVisible: boolean = false;
   agregandoParticipantes: boolean = false;
   loadingParticipantes: boolean = false;
+  loadingXlsx: boolean = false;
   totalRegisters: number = 0;
   sortStr: string | null = null;
   pageSize: number = 10;
@@ -42,7 +44,8 @@ export class ParticipantesComponent implements OnInit {
     private modal: NzModalService,
     private sorteosSrv: SorteosService,
     private httpErrorHandler: HttpErrorResponseHandlerService,
-    private notif: NzNotificationService
+    private notif: NzNotificationService,
+    private xlsxFileUtilsSrv: XLSXFileUtilsService
   ){}
 
   ngOnInit(): void {
@@ -121,13 +124,33 @@ export class ParticipantesComponent implements OnInit {
     }
   }
 
-  getHttpParams(): HttpParams{
+  getHttpParamsFiltros(): HttpParams{
     let params = new HttpParams().append('eliminado', 'false');
-    params = params.append('limit', this.pageSize);
-    params = params.append('offset', (this.pageIndex -1) * this.pageSize);
     if(this.sortStr) params = params.append('sort', this.sortStr);
     if(this.textoBusqueda) params = params.append('search', this.textoBusqueda);
     return params;
+  }
+
+  getHttpParams(): HttpParams{
+    let params = this.getHttpParamsFiltros();
+    params = params.append('limit', this.pageSize);
+    params = params.append('offset', (this.pageIndex -1) * this.pageSize);
+    return params;
+  }
+
+  exportarXls(){
+    this.loadingXlsx = true;
+    this.sorteosSrv.getParticipantesXls(Number(this.idsorteo), this.getHttpParamsFiltros())
+    .pipe(finalize(() => this.loadingXlsx = false))
+    .subscribe({
+      next: (xlsx) => {
+        this.xlsxFileUtilsSrv.downloadXLSX(xlsx, `participantes-sorteo-${this.idsorteo}.xlsx`);
+      },
+      error: (e) => {
+        console.error('Error al exportar participantes a XLSX', e);
+        this.httpErrorHandler.process(e);
+      }
+    })
   }
 
   onTableQueryParamsChange(tableParams: NzTableQueryParams){
